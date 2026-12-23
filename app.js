@@ -822,3 +822,24 @@ renderReflex();
 loadAiConfig();
 renderGrammar();
 renderDaily();
+/* ---------- DARK MODE ---------- */
+const THEME_KEY = "nihongo_theme_v1";
+const themeBtn = document.getElementById("btn-theme-toggle");
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  if (themeBtn) themeBtn.textContent = isDark ? "☀️" : "🌙";
+  localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+}
+
+if (themeBtn) {
+  const savedTheme = localStorage.getItem(THEME_KEY);
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+
+  themeBtn.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    applyTheme(current === "dark" ? "light" : "dark");
+  });
+}

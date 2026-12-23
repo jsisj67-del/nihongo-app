@@ -365,3 +365,119 @@ ruby rt { font-size: 0.62em; color: #475569; }
   z-index: 100;
   box-shadow: 0 8px 20px rgba(0,0,0,0.2);
 }
+/* ---------- DARK MODE ---------- */
+.theme-btn {
+  cursor: pointer;
+  color: var(--ink);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --card: #151e32;
+  --ink: #e2e8f0;
+  --muted: #94a3b8;
+  --line: #28354c;
+  --primary: #38bdf8;
+  --primary-dark: #0284c7;
+}
+
+[data-theme="dark"] .tab-nav {
+  background: rgba(21, 30, 50, 0.96);
+}
+
+[data-theme="dark"] .nav-btn.active,
+[data-theme="dark"] .badge-blue,
+[data-theme="dark"] .grammar-pattern,
+[data-theme="dark"] .pill-xp,
+[data-theme="dark"] .model-box {
+  background: #172a45;
+  color: #7dd3fc;
+  border-color: #1e3a5f;
+}
+
+[data-theme="dark"] .pill-streak {
+  background: #3b2314;
+  color: #fdba74;
+  border-color: #7c2d12;
+}
+
+[data-theme="dark"] select,
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] .btn-audio,
+[data-theme="dark"] .quiz-opt {
+  background: #0f172a;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .badge,
+[data-theme="dark"] .kanji-ex-chip {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .btn-ghost {
+  border-color: #1e3a5f;
+}
+
+[data-theme="dark"] .mission-item,
+[data-theme="dark"] .example-box,
+[data-theme="dark"] .kanji-big,
+[data-theme="dark"] .result-box,
+[data-theme="dark"] .grammar-ex {
+  background: #0f172a;
+  border-color: var(--line);
+}
+
+[data-theme="dark"] .mission-item.done,
+[data-theme="dark"] .grammar-card.mastered {
+  background: #0b241d;
+  border-color: #059669;
+}
+
+[data-theme="dark"] .progress-track {
+  background: #1e293b;
+}
+
+[data-theme="dark"] .tip-box {
+  background: #2b2612;
+  border-color: #715d19;
+  color: #fef08a;
+}
+
+[data-theme="dark"] .warn-box {
+  background: #331e14;
+  border-color: #9a3412;
+  color: #fdba74;
+}
+
+[data-theme="dark"] .check-ok { color: #6ee7b7; }
+[data-theme="dark"] .check-miss { color: #fca5a5; }
+[data-theme="dark"] ruby rt { color: #94a3b8; }
+
+[data-theme="dark"] .quiz-opt.correct {
+  background: #064e3b;
+  border-color: var(--ok);
+  color: #a7f3d0;
+}
+
+[data-theme="dark"] .quiz-opt.wrong {
+  background: #450a0a;
+  border-color: var(--bad);
+  color: #fecaca;
+}
+
+/* Giữ nền sáng nhẹ cho ô tập viết Kanji để dễ nhìn nét mực */
+[data-theme="dark"] #kanji-canvas {
+  background: #f8fafc;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .panel-card,
+[data-theme="dark"] .flashcard {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
