@@ -9,7 +9,17 @@ const KEYS = {
 };
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const MISSION_TARGETS = { vocab: 10, kanji: 5, reflex: 3, grammar: 2 };
+
+const DAILY_MISSIONS = [
+  { key: "vocab", label: "📚 Ôn 15 từ vựng SRS", target: 15, xp: 5, tab: "vocab", filter: "ALL", mode: "due", cta: "Ôn từ ngay →" },
+  { key: "vocabAudio", label: "🔊 Nghe phát âm 10 từ vựng", target: 10, xp: 3, tab: "vocab", filter: "ALL", mode: "all", cta: "Luyện nghe →" },
+  { key: "kanji", label: "漢 Học / đánh dấu nhớ 5 chữ Kanji", target: 5, xp: 10, tab: "kanji", filter: "ALL", cta: "Học Kanji →" },
+  { key: "kanjiWrite", label: "🖌️ Tập viết tay 3 chữ Kanji trên khung", target: 3, xp: 8, tab: "kanji", filter: "ALL", cta: "Tập viết →" },
+  { key: "grammar", label: "📖 Làm đúng 3 câu trắc nghiệm Ngữ pháp", target: 3, xp: 15, tab: "grammar", filter: "ALL", cta: "Học ngữ pháp →" },
+  { key: "grammarN4", label: "🎯 Chinh phục 2 mẫu Ngữ pháp N4/N3", target: 2, xp: 20, tab: "grammar", filter: "N4", cta: "Luyện N4/N3 →" },
+  { key: "reflex", label: "✍️ Dịch phản xạ Việt → Nhật 4 câu (≥60 điểm)", target: 4, xp: 15, tab: "reflex", filter: "ALL", cta: "Luyện phản xạ →" },
+  { key: "reflexHard", label: "🔥 Đạt ≥80 điểm 2 câu phản xạ bất kỳ", target: 2, xp: 25, tab: "reflex", filter: "N3", cta: "Thử thách cao →" }
+];
 
 function getTodayKey(offsetDays = 0) {
   const d = new Date(Date.now() + offsetDays * MS_PER_DAY);
@@ -93,8 +103,8 @@ function freshDaily(prev = {}) {
     lastCompleteDate: prev.lastCompleteDate || null,
     xp: prev.xp || 0,
     bonusClaimed: false,
-    progress: { vocab: 0, kanji: 0, reflex: 0, grammar: 0 },
-    dailyIds: { kanji: [], reflex: [], grammar: [] }
+    progress: { vocab: 0, vocabAudio: 0, kanji: 0, kanjiWrite: 0, grammar: 0, grammarN4: 0, reflex: 0, reflexHard: 0 },
+    dailyIds: { kanji: [], kanjiWrite: [], reflex: [], reflexHard: [], grammar: [], grammarN4: [] }
   };
 }
 
@@ -102,6 +112,9 @@ let daily = readJson(KEYS.daily, null);
 if (!daily || daily.date !== getTodayKey()) {
   daily = freshDaily(daily || {});
   writeJson(KEYS.daily, daily);
+} else {
+  daily.progress = { vocab: 0, vocabAudio: 0, kanji: 0, kanjiWrite: 0, grammar: 0, grammarN4: 0, reflex: 0, reflexHard: 0, ...(daily.progress || {}) };
+  daily.dailyIds = { kanji: [], kanjiWrite: [], reflex: [], reflexHard: [], grammar: [], grammarN4: [], ...(daily.dailyIds || {}) };
 }
 
 function addMissionProgress(type, uniqueId = null, xpGain = 5) {
@@ -113,20 +126,43 @@ function addMissionProgress(type, uniqueId = null, xpGain = 5) {
   daily.progress[type] = (daily.progress[type] || 0) + 1;
   daily.xp = (daily.xp || 0) + xpGain;
 
-  const allDone = Object.keys(MISSION_TARGETS).every(
-    k => (daily.progress[k] || 0) >= MISSION_TARGETS[k]
-  );
+  const allDone = DAILY_MISSIONS.every(m => (daily.progress[m.key] || 0) >= m.target);
   if (allDone && !daily.bonusClaimed) {
     daily.bonusClaimed = true;
-    daily.xp += 50;
+    daily.xp += 100;
     if (daily.lastCompleteDate !== getTodayKey()) {
       daily.streak = (daily.streak || 0) + 1;
       daily.lastCompleteDate = getTodayKey();
     }
-    showToast("🎉 Hoàn thành hết nhiệm vụ! +50 XP & +1 Streak");
+    showToast("🎉 Hoàn thành hết 8 nhiệm vụ! +100 XP & +1 Streak");
   }
   writeJson(KEYS.daily, daily);
   renderDaily();
+}
+
+function jumpToMission(tab, level = "ALL", mode = null) {
+  const navBtn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+  if (navBtn) navBtn.click();
+
+  if (tab === "vocab") {
+    document.getElementById("vocab-level-filter").value = level;
+    if (mode) document.getElementById("vocab-mode-filter").value = mode;
+    loadVocabQueue();
+  } else if (tab === "kanji") {
+    document.getElementById("kanji-level-filter").value = level;
+    kanjiIndex = 0;
+    clearCanvas();
+    renderKanji();
+    resizeCanvasAndDraw();
+  } else if (tab === "reflex") {
+    document.getElementById("reflex-level-filter").value = level;
+    reflexIndex = 0;
+    renderReflex();
+  } else if (tab === "grammar") {
+    document.getElementById("grammar-level-filter").value = level;
+    renderGrammar();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ---------- NAVIGATION ---------- */
@@ -140,7 +176,77 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
   });
 });
 
-/* ---------- TAB 1: DAILY MISSIONS ---------- */
+/* ---------- TAB 1: ROADMAP & DAILY MISSIONS ---------- */
+function renderRoadmap() {
+  const stages = [
+    {
+      level: "N5",
+      title: "Chặng 1: Nền tảng (N5)",
+      desc: "Nắm chắc từ vựng cơ bản, Kanji thông dụng và cấu trúc câu giao tiếp hàng ngày.",
+      items: [
+        { done: [...kanjiDone].filter(id => KANJI_DATA.find(k => k.id === id && k.level === "N5")).length, total: KANJI_DATA.filter(k => k.level === "N5").length },
+        { done: [...grammarDone].filter(id => GRAMMAR_DATA.find(g => g.id === id && g.level === "N5")).length, total: GRAMMAR_DATA.filter(g => g.level === "N5").length },
+        { done: [...reflexDone].filter(id => REFLEX_DATA.find(r => r.id === id && r.level === "N5")).length, total: REFLEX_DATA.filter(r => r.level === "N5").length }
+      ]
+    },
+    {
+      level: "N4",
+      title: "Chặng 2: Sơ trung cấp (N4)",
+      desc: "Phản xạ các mẫu kinh nghiệm (〜たことがある), dự định (〜つもり), điều kiện (〜たら) và hội thoại công việc.",
+      items: [
+        { done: [...kanjiDone].filter(id => KANJI_DATA.find(k => k.id === id && k.level === "N4")).length, total: KANJI_DATA.filter(k => k.level === "N4").length },
+        { done: [...grammarDone].filter(id => GRAMMAR_DATA.find(g => g.id === id && g.level === "N4")).length, total: GRAMMAR_DATA.filter(g => g.level === "N4").length },
+        { done: [...reflexDone].filter(id => REFLEX_DATA.find(r => r.id === id && r.level === "N4")).length, total: REFLEX_DATA.filter(r => r.level === "N4").length }
+      ]
+    },
+    {
+      level: "N3",
+      title: "Chặng 3: Trung cấp (N3)",
+      desc: "Luyện diễn đạt tự nhiên (〜ようにする, 〜わけではない) và viết câu kỹ thuật/email công việc.",
+      items: [
+        { done: [...kanjiDone].filter(id => KANJI_DATA.find(k => k.id === id && k.level === "N3")).length, total: KANJI_DATA.filter(k => k.level === "N3").length },
+        { done: [...grammarDone].filter(id => GRAMMAR_DATA.find(g => g.id === id && g.level === "N3")).length, total: GRAMMAR_DATA.filter(g => g.level === "N3").length },
+        { done: [...reflexDone].filter(id => REFLEX_DATA.find(r => r.id === id && r.level === "N3")).length, total: REFLEX_DATA.filter(r => r.level === "N3").length }
+      ]
+    }
+  ];
+
+  let currentStageIdx = stages.findIndex(s => s.items.some(it => it.done < it.total));
+  if (currentStageIdx === -1) currentStageIdx = 2;
+  const badge = document.getElementById("roadmap-stage-badge");
+  if (badge) badge.textContent = `Đang ở Chặng ${currentStageIdx + 1}`;
+
+  const el = document.getElementById("roadmap-list");
+  if (!el) return;
+  el.innerHTML = stages.map(s => {
+    const doneSum = s.items.reduce((acc, it) => acc + it.done, 0);
+    const totalSum = s.items.reduce((acc, it) => acc + it.total, 0);
+    const pct = totalSum ? Math.round((doneSum / totalSum) * 100) : 0;
+    const isDone = totalSum > 0 && doneSum >= totalSum;
+    return `
+      <div class="roadmap-stage ${isDone ? "done" : ""}">
+        <div class="roadmap-head">
+          <span>${isDone ? "✅ " : ""}${s.title}</span>
+          <span>${doneSum}/${totalSum} (${pct}%)</span>
+        </div>
+        <p class="roadmap-desc">${s.desc}</p>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="roadmap-actions">
+          <button class="btn-secondary" data-jump-tab="vocab" data-jump-level="${s.level}">📚 Từ vựng ${s.level}</button>
+          <button class="btn-secondary" data-jump-tab="kanji" data-jump-level="${s.level}">漢 Kanji ${s.level}</button>
+          <button class="btn-secondary" data-jump-tab="grammar" data-jump-level="${s.level}">📖 Ngữ pháp ${s.level}</button>
+          <button class="btn-secondary" data-jump-tab="reflex" data-jump-level="${s.level}">✍️ Phản xạ ${s.level}</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  el.querySelectorAll("[data-jump-tab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      jumpToMission(btn.dataset.jumpTab, btn.dataset.jumpLevel, btn.dataset.jumpTab === "vocab" ? "all" : null);
+    });
+  });
+}
+
 function renderDaily() {
   document.getElementById("top-streak").textContent = `🔥 ${daily.streak || 0} ngày`;
   document.getElementById("top-xp").textContent = `⭐ ${daily.xp || 0} XP`;
@@ -153,27 +259,32 @@ function renderDaily() {
   document.getElementById("stat-grammar-done").textContent = `${grammarDone.size}/${GRAMMAR_DATA.length}`;
   document.getElementById("stat-reflex-done").textContent = `${reflexDone.size}/${REFLEX_DATA.length}`;
 
-  const missions = [
-    { key: "vocab", label: "📚 Ôn từ vựng SRS", target: MISSION_TARGETS.vocab },
-    { key: "kanji", label: "漢 Học / nhớ chữ Kanji", target: MISSION_TARGETS.kanji },
-    { key: "reflex", label: "✍️ Phản xạ Việt → Nhật (≥60 điểm)", target: MISSION_TARGETS.reflex },
-    { key: "grammar", label: "📖 Làm đúng trắc nghiệm Ngữ pháp", target: MISSION_TARGETS.grammar }
-  ];
+  renderRoadmap();
 
   const list = document.getElementById("daily-missions-list");
-  list.innerHTML = missions.map(m => {
+  list.innerHTML = DAILY_MISSIONS.map(m => {
     const val = Math.min(daily.progress[m.key] || 0, m.target);
     const pct = Math.round((val / m.target) * 100);
     const done = val >= m.target;
     return `
-      <div class="mission-item ${done ? "done" : ""}">
+      <div class="mission-item clickable ${done ? "done" : ""}" data-m-tab="${m.tab}" data-m-level="${m.filter}" data-m-mode="${m.mode || ""}">
         <div class="mission-top">
           <span>${done ? "✅ " : ""}${m.label}</span>
           <span>${val} / ${m.target}</span>
         </div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="mission-meta">
+          <span>+${m.xp} XP mỗi lượt</span>
+          <span class="mission-go">${done ? "Đã xong · Làm thêm →" : m.cta}</span>
+        </div>
       </div>`;
   }).join("");
+
+  list.querySelectorAll(".mission-item.clickable").forEach(card => {
+    card.addEventListener("click", () => {
+      jumpToMission(card.dataset.mTab, card.dataset.mLevel, card.dataset.mMode || null);
+    });
+  });
 }
 
 /* ---------- BACKUP EXPORT / IMPORT ---------- */
@@ -319,7 +430,10 @@ document.getElementById("vocab-card").addEventListener("click", () => {
 });
 
 document.getElementById("btn-vocab-audio").addEventListener("click", () => {
-  if (currentWord) speakJa(currentWord.kana || currentWord.kanji);
+  if (currentWord) {
+    speakJa(currentWord.kana || currentWord.kanji);
+    addMissionProgress("vocabAudio", null, 3);
+  }
 });
 
 document.getElementById("btn-toggle-furigana").addEventListener("click", e => {
@@ -484,7 +598,6 @@ document.getElementById("kanji-status-btn").addEventListener("click", () => {
   renderDaily();
 });
 
-// Canvas drawing
 const canvas = document.getElementById("kanji-canvas");
 const ctx = canvas.getContext("2d");
 let strokes = [];
@@ -541,7 +654,11 @@ canvas.addEventListener("pointermove", e => {
   strokes[strokes.length - 1].push(getCanvasPoint(e));
   redrawCanvas();
 });
-canvas.addEventListener("pointerup", () => { drawing = false; });
+canvas.addEventListener("pointerup", () => {
+  drawing = false;
+  const k = getFilteredKanji()[kanjiIndex];
+  if (k && strokes.length >= 2) addMissionProgress("kanjiWrite", k.id, 8);
+});
 canvas.addEventListener("pointercancel", () => { drawing = false; });
 document.getElementById("btn-canvas-clear").addEventListener("click", clearCanvas);
 document.getElementById("btn-canvas-undo").addEventListener("click", () => { strokes.pop(); redrawCanvas(); });
@@ -654,6 +771,7 @@ document.getElementById("btn-reflex-check").addEventListener("click", () => {
     reflexDone.add(item.id);
     writeJson(KEYS.reflexDone, [...reflexDone]);
     addMissionProgress("reflex", item.id, 15);
+    if (res.total >= 80) addMissionProgress("reflexHard", item.id, 25);
     renderDaily();
   }
 });
@@ -728,6 +846,7 @@ Trả về theo 4 mục:
     reflexDone.add(item.id);
     writeJson(KEYS.reflexDone, [...reflexDone]);
     addMissionProgress("reflex", item.id, 15);
+    addMissionProgress("reflexHard", item.id, 25);
     renderDaily();
   } catch (err) {
     box.innerHTML = `<p class="check-miss">Lỗi gọi AI (${escapeHtml(err.message)}). Kiểm tra lại API key, tên model, CORS hoặc kết nối mạng.</p>`;
@@ -802,6 +921,7 @@ function renderGrammar() {
           writeJson(KEYS.grammarDone, [...grammarDone]);
         }
         addMissionProgress("grammar", gid, 15);
+        if (g.level === "N4" || g.level === "N3") addMissionProgress("grammarN4", gid, 20);
         renderDaily();
       } else {
         btn.classList.add("wrong");
@@ -813,15 +933,6 @@ function renderGrammar() {
 
 document.getElementById("grammar-level-filter").addEventListener("change", renderGrammar);
 
-/* ---------- INIT ---------- */
-populateCategoryFilter();
-loadVocabQueue();
-renderKanji();
-resizeCanvasAndDraw();
-renderReflex();
-loadAiConfig();
-renderGrammar();
-renderDaily();
 /* ---------- DARK MODE ---------- */
 const THEME_KEY = "nihongo_theme_v1";
 const themeBtn = document.getElementById("btn-theme-toggle");
@@ -843,3 +954,13 @@ if (themeBtn) {
     applyTheme(current === "dark" ? "light" : "dark");
   });
 }
+
+/* ---------- INIT ---------- */
+populateCategoryFilter();
+loadVocabQueue();
+renderKanji();
+resizeCanvasAndDraw();
+renderReflex();
+loadAiConfig();
+renderGrammar();
+renderDaily();

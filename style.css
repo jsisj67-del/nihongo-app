@@ -481,3 +481,75 @@ ruby rt { font-size: 0.62em; color: #475569; }
 [data-theme="dark"] .flashcard {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
+/* ---------- ROADMAP & CLICKABLE MISSIONS ---------- */
+.mission-item.clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.mission-item.clickable:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12);
+}
+.mission-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.mission-go {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.roadmap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.roadmap-stage {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: #f8fafc;
+}
+.roadmap-stage.done {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+.roadmap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.roadmap-desc {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 4px 0 8px;
+}
+.roadmap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.roadmap-actions button {
+  flex: 1;
+  min-width: 90px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+[data-theme="dark"] .roadmap-stage {
+  background: #0f172a;
+  border-color: var(--line);
+}
+[data-theme="dark"] .roadmap-stage.done {
+  background: #0b241d;
+  border-color: #059669;
+}
