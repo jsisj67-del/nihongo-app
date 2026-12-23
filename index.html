@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihongo App - Tự học tiếng Nhật</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>日本語フラッシュカード</h1>
+      <p id="stats">Cần ôn hôm nay: 0 từ | Tổng: 0 từ</p>
+    </header>
+
+    <!-- Khu vực Flashcard -->
+    <main>
+      <div class="card" id="flashcard" onclick="flipCard()">
+        <div class="card-badge" id="card-level">N5</div>
+        <div id="card-front">
+          <div class="kanji" id="word-kanji">食べる</div>
+          <p class="hint">Chạm vào thẻ để xem nghĩa</p>
+        </div>
+        <div id="card-back" class="hidden">
+          <div class="kana" id="word-kana">たべる</div>
+          <div class="hanviet" id="word-hanviet">THỰC</div>
+          <div class="meaning" id="word-meaning">Ăn</div>
+        </div>
+      </div>
+
+      <!-- Nút phát âm -->
+      <button class="btn-audio" onclick="speakWord(event)">🔊 Nghe phát âm</button>
+
+      <!-- Nút đánh giá SRS -->
+      <div class="controls hidden" id="srs-controls">
+        <button class="btn-again" onclick="rateWord(1)">Quên (1 ngày)</button>
+        <button class="btn-good" onclick="rateWord(3)">Tạm nhớ (3 ngày)</button>
+        <button class="btn-easy" onclick="rateWord(7)">Thuộc lòng (7 ngày)</button>
+      </div>
+
+      <!-- Thông báo khi ôn xong -->
+      <div id="done-message" class="hidden">
+        <h2>🎉 Bạn đã ôn xong hết từ hôm nay!</h2>
+        <button class="btn-reset" onclick="resetProgress()">Ôn lại toàn bộ</button>
+      </div>
+    </main>
+
+    <!-- Thêm từ mới nhanh -->
+    <section class="add-section">
+      <h3>Thêm từ mới</h3>
+      <form id="add-form" onsubmit="addWord(event)">
+        <input type="text" id="in-kanji" placeholder="Kanji (VD: 飲む)" required />
+        <input type="text" id="in-kana" placeholder="Hiragana (VD: のむ)" required />
+        <input type="text" id="in-hanviet" placeholder="Hán Việt (VD: ẨM)" />
+        <input type="text" id="in-meaning" placeholder="Nghĩa tiếng Việt (VD: Uống)" required />
+        <input type="text" id="in-level" placeholder="Cấp độ (N5/N4/N3)" value="N4" />
+        <button type="submit">➕ Thêm vào kho từ</button>
+      </form>
+    </section>
+
+    <!-- Sao lưu dữ liệu -->
+    <footer>
+      <button onclick="exportData()">⬇️ Xuất backup (.json)</button>
+      <label class="btn-import">
+        ⬆️ Nhập backup
+        <input type="file" accept=".json" onchange="importData(event)" hidden />
+      </label>
+    </footer>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
